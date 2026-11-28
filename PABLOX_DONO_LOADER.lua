@@ -16,7 +16,7 @@ local PlayerGui = Player:WaitForChild("PlayerGui")
 -- Worker das Keys (o mesmo dos loaders do PABLOX).
 local CONTROL_URL = "https://pabloxhub-online-v5.pruan3733.workers.dev"
 -- Worker novo, que guarda e entrega o hub (TROQUE pela URL do seu Worker "dono").
-local DONO_URL = "https://pablox-dono.SEU-USUARIO.workers.dev"
+local DONO_URL = "https://pabloxhub-online-v5.pruan3733.workers.dev"
 
 local API = CONTROL_URL .. "/api/public/validate"
 local HUB_ENDPOINT = DONO_URL .. "/api/public/load-hub"
