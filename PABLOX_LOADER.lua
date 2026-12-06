@@ -20,10 +20,13 @@ local HUB_ENDPOINT = CONTROL_URL .. "/api/public/load-hub"
 
 local KEY_FILE = "PABLOX_KEY_V5_" .. tostring(Player.UserId) .. ".txt"
 
-local ACCENT = Color3.fromRGB(60, 200, 255)
+-- Paleta AMOLED: tudo preto, bordas cinza escuro, texto branco.
 local BLACK = Color3.new(0, 0, 0)
-local PANEL = Color3.fromRGB(8, 8, 10)
-local FIELD = Color3.fromRGB(16, 16, 20)
+local WHITE = Color3.new(1, 1, 1)
+local BORDER = Color3.fromRGB(42, 42, 46)
+local MUTED = Color3.fromRGB(150, 150, 156)
+local OK_COLOR = Color3.fromRGB(34, 224, 122)
+local ERR_COLOR = Color3.fromRGB(255, 110, 110)
 
 -- Mensagens que aparecem na tela (nunca erros técnicos).
 local MSG = {
@@ -288,9 +291,9 @@ end
 
 local function Stroke(parent, color, thickness, transparency)
     local s = Instance.new("UIStroke")
-    s.Color = color or ACCENT
+    s.Color = color or BORDER
     s.Thickness = thickness or 1
-    s.Transparency = transparency or 0.6
+    s.Transparency = transparency or 0
     s.Parent = parent
     return s
 end
@@ -357,7 +360,7 @@ local function StartSnow(parent)
             local dot = Instance.new("Frame")
             dot.Size = UDim2.fromOffset(size, size)
             dot.AnchorPoint = Vector2.new(0.5, 0.5)
-            dot.BackgroundColor3 = Color3.new(1, 1, 1)
+            dot.BackgroundColor3 = WHITE
             dot.BackgroundTransparency = 1 - (math.random() * layer.alpha + layer.alpha * 0.5)
             dot.BorderSizePixel = 0
             dot.Parent = container
@@ -409,28 +412,27 @@ Backdrop.Parent = Gui
 
 StartSnow(Backdrop)
 
--- Painel principal (cantos bem arredondados)
+-- Painel principal: preto AMOLED, borda cinza escuro, sem brilho azul.
 local Main = Instance.new("Frame")
 Main.Name = "Main"
 Main.Size = PanelSize()
 Main.AnchorPoint = Vector2.new(0.5, 0.5)
 Main.Position = UDim2.fromScale(0.5, 0.5)
-Main.BackgroundColor3 = PANEL
-Main.BackgroundTransparency = 0.05
+Main.BackgroundColor3 = BLACK
 Main.BorderSizePixel = 0
 Main.Active = true
 Main.ZIndex = 5
 Main.Parent = Gui
 Corner(Main, 28)
-Stroke(Main, ACCENT, 1, 0.7)
+Stroke(Main, BORDER, 1)
 
 local Title = Instance.new("TextLabel")
 Title.Size = UDim2.new(1, -90, 0, 26)
 Title.Position = UDim2.fromOffset(22, 18)
 Title.BackgroundTransparency = 1
 Title.Text = "PABLOX KEY"
-Title.TextColor3 = Color3.new(1, 1, 1)
-Title.Font = Enum.Font.GothamBold
+Title.TextColor3 = WHITE
+Title.Font = Enum.Font.GothamMedium
 Title.TextSize = 18
 Title.TextXAlignment = Enum.TextXAlignment.Left
 Title.Active = true
@@ -442,7 +444,7 @@ Subtitle.Size = UDim2.new(1, -90, 0, 16)
 Subtitle.Position = UDim2.fromOffset(22, 44)
 Subtitle.BackgroundTransparency = 1
 Subtitle.Text = "Acesso ao Hub · Verificação online"
-Subtitle.TextColor3 = Color3.fromRGB(120, 130, 140)
+Subtitle.TextColor3 = MUTED
 Subtitle.Font = Enum.Font.Gotham
 Subtitle.TextSize = 11
 Subtitle.TextXAlignment = Enum.TextXAlignment.Left
@@ -452,59 +454,62 @@ Subtitle.Parent = Main
 local Close = Instance.new("TextButton")
 Close.Size = UDim2.fromOffset(34, 34)
 Close.Position = UDim2.new(1, -48, 0, 16)
-Close.BackgroundColor3 = FIELD
+Close.BackgroundColor3 = BLACK
 Close.BorderSizePixel = 0
 Close.Text = "–"
-Close.TextColor3 = Color3.new(1, 1, 1)
-Close.Font = Enum.Font.GothamBold
+Close.TextColor3 = WHITE
+Close.Font = Enum.Font.GothamMedium
 Close.TextSize = 18
 Close.AutoButtonColor = false
 Close.ZIndex = 6
 Close.Parent = Main
 Corner(Close, 999)
+Stroke(Close, BORDER, 1)
 
 local Input = Instance.new("TextBox")
 Input.Size = UDim2.new(1, -44, 0, 48)
 Input.Position = UDim2.fromOffset(22, 84)
-Input.BackgroundColor3 = FIELD
+Input.BackgroundColor3 = BLACK
 Input.BorderSizePixel = 0
 Input.PlaceholderText = "Cole sua Key aqui"
-Input.PlaceholderColor3 = Color3.fromRGB(110, 115, 120)
+Input.PlaceholderColor3 = MUTED
 Input.Text = ""
-Input.TextColor3 = Color3.new(1, 1, 1)
-Input.Font = Enum.Font.GothamMedium
+Input.TextColor3 = WHITE
+Input.Font = Enum.Font.Gotham
 Input.TextSize = 14
 Input.ClearTextOnFocus = false
 Input.ZIndex = 6
 Input.Parent = Main
 Corner(Input, 999)
+Stroke(Input, BORDER, 1)
 local inputPad = Instance.new("UIPadding")
 inputPad.PaddingLeft = UDim.new(0, 18)
 inputPad.PaddingRight = UDim.new(0, 18)
 inputPad.Parent = Input
-local inputStroke = Stroke(Input, ACCENT, 1, 0.8)
 
+-- Botão: pequeno, preto, borda cinza, texto branco.
 local Verify = Instance.new("TextButton")
-Verify.Size = UDim2.new(1, -44, 0, 48)
+Verify.Size = UDim2.new(1, -44, 0, 44)
 Verify.Position = UDim2.fromOffset(22, 144)
-Verify.BackgroundColor3 = ACCENT
+Verify.BackgroundColor3 = BLACK
 Verify.BorderSizePixel = 0
-Verify.Text = "VERIFICAR KEY"
-Verify.TextColor3 = BLACK
-Verify.Font = Enum.Font.GothamBold
+Verify.Text = "Verificar Key"
+Verify.TextColor3 = WHITE
+Verify.Font = Enum.Font.Gotham
 Verify.TextSize = 14
 Verify.AutoButtonColor = false
 Verify.ZIndex = 6
 Verify.Parent = Main
 Corner(Verify, 999)
+Stroke(Verify, BORDER, 1)
 
 local Status = Instance.new("TextLabel")
 Status.Size = UDim2.new(1, -44, 0, 40)
 Status.Position = UDim2.fromOffset(22, 204)
 Status.BackgroundTransparency = 1
 Status.Text = "Digite sua Key para continuar."
-Status.TextColor3 = Color3.fromRGB(170, 178, 186)
-Status.Font = Enum.Font.GothamMedium
+Status.TextColor3 = MUTED
+Status.Font = Enum.Font.Gotham
 Status.TextSize = 12
 Status.TextWrapped = true
 Status.ZIndex = 6
@@ -512,10 +517,10 @@ Status.Parent = Main
 
 local function SetStatus(text, kind)
     local colors = {
-        info = Color3.fromRGB(170, 178, 186),
-        ok = Color3.fromRGB(34, 224, 122),
-        error = Color3.fromRGB(255, 110, 110),
-        busy = ACCENT,
+        info = MUTED,
+        ok = OK_COLOR,
+        error = ERR_COLOR,
+        busy = WHITE,
     }
     Status.Text = text
     Status.TextColor3 = colors[kind or "info"] or colors.info
@@ -535,7 +540,7 @@ Open.Active = true
 Open.ZIndex = 8
 Open.Parent = Gui
 Corner(Open, 999)
-Stroke(Open, ACCENT, 1.5, 0.4)
+Stroke(Open, BORDER, 1)
 
 local function MakeDraggable(object, handle)
     local dragging = false
@@ -624,13 +629,6 @@ Open.MouseButton1Click:Connect(function()
     ShowPanel()
 end)
 
-Input.Focused:Connect(function()
-    inputStroke.Transparency = 0.2
-end)
-Input.FocusLost:Connect(function()
-    inputStroke.Transparency = 0.8
-end)
-
 --====================================================
 -- Fluxo de login
 --====================================================
@@ -653,7 +651,7 @@ local function Login(key, automatic)
         Main.Visible = false
         Open.Visible = false
     else
-        Verify.Text = "VERIFICANDO..."
+        Verify.Text = "Verificando..."
         SetStatus(MSG.checking, "busy")
     end
 
@@ -692,7 +690,7 @@ local function Login(key, automatic)
         SetStatus(message or MSG.invalid, "error")
     end
 
-    Verify.Text = "VERIFICAR KEY"
+    Verify.Text = "Verificar Key"
     Busy = false
 end
 
