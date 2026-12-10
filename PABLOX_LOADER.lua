@@ -14,6 +14,117 @@ local Lighting = game:GetService("Lighting")
 local Player = Players.LocalPlayer
 local PlayerGui = Player:WaitForChild("PlayerGui")
 
+--====================================================
+-- BLOQUEIO DO PABLOX HUB
+-- Aguarda brevemente, mostra o aviso antes da Key e encerra o loader.
+--====================================================
+do
+    task.wait(1.5)
+
+    local blockedGuiName = "PABLOX_HUB_BLOQUEADO"
+
+    pcall(function()
+        local oldGui = PlayerGui:FindFirstChild(blockedGuiName)
+        if oldGui then oldGui:Destroy() end
+
+        local gui = Instance.new("ScreenGui")
+        gui.Name = blockedGuiName
+        gui.ResetOnSpawn = false
+        gui.IgnoreGuiInset = true
+        gui.DisplayOrder = 1000000
+        gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        gui.Parent = PlayerGui
+
+        local overlay = Instance.new("Frame")
+        overlay.Name = "Overlay"
+        overlay.Size = UDim2.fromScale(1, 1)
+        overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        overlay.BackgroundTransparency = 0.12
+        overlay.BorderSizePixel = 0
+        overlay.Parent = gui
+
+        local panel = Instance.new("Frame")
+        panel.Name = "Aviso"
+        panel.AnchorPoint = Vector2.new(0.5, 0.5)
+        panel.Position = UDim2.fromScale(0.5, 0.5)
+        panel.Size = UDim2.new(0.9, 0, 0.78, 0)
+        panel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+        panel.BorderSizePixel = 0
+        panel.Parent = overlay
+
+        local sizeLimit = Instance.new("UISizeConstraint")
+        sizeLimit.MinSize = Vector2.new(290, 350)
+        sizeLimit.MaxSize = Vector2.new(560, 470)
+        sizeLimit.Parent = panel
+
+        local corner = Instance.new("UICorner")
+        corner.CornerRadius = UDim.new(0, 16)
+        corner.Parent = panel
+
+        local stroke = Instance.new("UIStroke")
+        stroke.Color = Color3.fromRGB(75, 75, 75)
+        stroke.Thickness = 1.2
+        stroke.Transparency = 0.08
+        stroke.Parent = panel
+
+        local title = Instance.new("TextLabel")
+        title.Name = "Titulo"
+        title.BackgroundTransparency = 1
+        title.Position = UDim2.new(0, 24, 0, 22)
+        title.Size = UDim2.new(1, -82, 0, 42)
+        title.Font = Enum.Font.GothamBold
+        title.Text = "PABLOX HUB — AVISO"
+        title.TextColor3 = Color3.fromRGB(255, 255, 255)
+        title.TextSize = 22
+        title.TextWrapped = true
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.TextYAlignment = Enum.TextYAlignment.Center
+        title.Parent = panel
+
+        local close = Instance.new("TextButton")
+        close.Name = "Fechar"
+        close.AnchorPoint = Vector2.new(1, 0)
+        close.Position = UDim2.new(1, -14, 0, 14)
+        close.Size = UDim2.fromOffset(42, 42)
+        close.BackgroundColor3 = Color3.fromRGB(24, 24, 24)
+        close.BorderSizePixel = 0
+        close.AutoButtonColor = true
+        close.Font = Enum.Font.GothamBold
+        close.Text = "X"
+        close.TextColor3 = Color3.fromRGB(255, 255, 255)
+        close.TextSize = 18
+        close.Parent = panel
+
+        local closeCorner = Instance.new("UICorner")
+        closeCorner.CornerRadius = UDim.new(0, 10)
+        closeCorner.Parent = close
+
+        local body = Instance.new("TextLabel")
+        body.Name = "Motivo"
+        body.BackgroundTransparency = 1
+        body.Position = UDim2.new(0, 24, 0, 82)
+        body.Size = UDim2.new(1, -48, 1, -108)
+        body.Font = Enum.Font.Gotham
+        body.Text = "Devido à implementação de um novo sistema Anti-Cheat no jogo, decidimos interromper o funcionamento do PABLOX HUB por questões de segurança.\n\nA atualização desse sistema pode alterar a forma como scripts e ferramentas externas são identificados, aumentando o risco de detecção e possíveis banimentos das contas dos usuários.\n\nNenhuma função estará disponível enquanto o bloqueio estiver ativo. Essa decisão foi tomada como medida preventiva para evitar que os usuários coloquem suas contas em risco.\n\nAtenciosamente, Equipe PABLOX HUB."
+        body.TextColor3 = Color3.fromRGB(255, 255, 255)
+        body.TextSize = 16
+        body.TextWrapped = true
+        body.TextXAlignment = Enum.TextXAlignment.Left
+        body.TextYAlignment = Enum.TextYAlignment.Top
+        body.Parent = panel
+
+        close.MouseButton1Click:Connect(function()
+            if gui and gui.Parent then
+                gui:Destroy()
+            end
+        end)
+    end)
+
+    warn("[PABLOX HUB] Acesso bloqueado: novo Anti-Cheat e risco de banimentos.")
+end
+
+return
+
 local CONTROL_URL = "https://pabloxhub-online-v5.pruan3733.workers.dev"
 local API = CONTROL_URL .. "/api/public/validate"
 local HUB_ENDPOINT = CONTROL_URL .. "/api/public/load-hub"
