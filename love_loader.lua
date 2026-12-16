@@ -558,4 +558,3 @@ task.spawn(function()
 end)
 
 print("[PABLOX KEY SYSTEM V9 + CONTROL V5] Carregado.")
-a
