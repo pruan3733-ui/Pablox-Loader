@@ -1,12 +1,13 @@
 -- SLIDE_DASH_PC.lua
--- Aperte a tecla (ou clique no raio) para executar o macro.
+-- Coloque este arquivo na pasta "autoexec" do executor. Aperte T para executar.
+
+if not game:IsLoaded() then game.Loaded:Wait() end
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local VirtualInputManager = game:GetService("VirtualInputManager")
 
-local PlayerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 local K = Enum.KeyCode
 
 local TECLA = K.T      -- tecla que dispara o macro
@@ -78,26 +79,9 @@ local function releaseKeys()
     end
 end
 
-local old = PlayerGui:FindFirstChild("SlideDashPC")
-if old then old:Destroy() end
-
-local gui = Instance.new("ScreenGui")
-gui.Name = "SlideDashPC"
-gui.ResetOnSpawn = false
-gui.Parent = PlayerGui
-
-local button = Instance.new("TextButton")
-button.Size = UDim2.fromOffset(44, 44)
-button.Position = UDim2.new(1, -70, 0.55, 0)
-button.BackgroundColor3 = Color3.fromRGB(30, 110, 255)
-button.TextColor3 = Color3.new(1, 1, 1)
-button.Text = "⚡"
-button.TextSize = 24
-button.Parent = gui
-
-local corner = Instance.new("UICorner")
-corner.CornerRadius = UDim.new(1, 0)
-corner.Parent = button
+-- se rodar de novo, desliga a copia anterior
+local env = getgenv and getgenv() or _G
+if env.SlideDashStop then env.SlideDashStop() end
 
 local function run()
     if busy or os.clock() - lastRun < COOLDOWN then return end
@@ -130,16 +114,15 @@ local function run()
     end)
 end
 
-table.insert(connections, button.Activated:Connect(run))
 table.insert(connections, UserInputService.InputBegan:Connect(function(input)
     if input.KeyCode == TECLA and not UserInputService:GetFocusedTextBox() then
         run()
     end
 end))
 
-gui.Destroying:Connect(function()
+env.SlideDashStop = function()
     releaseKeys()
     for _, c in ipairs(connections) do c:Disconnect() end
-end)
+end
 
-print("[SlideDash PC] Carregado.")
+print("[SlideDash PC] Carregado. Aperte T.")
