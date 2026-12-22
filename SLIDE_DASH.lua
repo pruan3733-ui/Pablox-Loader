@@ -11,8 +11,8 @@ local VirtualInputManager = game:GetService("VirtualInputManager")
 local K = Enum.KeyCode
 
 local TECLA = K.T      -- tecla que dispara o macro
-local VELOCIDADE = 1   -- 1 = igual ao gravado
-local COOLDOWN = 0.2
+local VELOCIDADE = 1.5 -- 1 = igual ao gravado; maior = mais rapido
+local COOLDOWN = 0.05
 
 -- Seu macro gravado: {tempo em segundos, tecla, apertou?}
 local MACRO = {
@@ -106,10 +106,10 @@ local function run()
         end)
 
         releaseKeys()
-        task.wait(0.05)
+        busy = false
+        task.wait()
         UserInputService.MouseDeltaSensitivity = sens
         UserInputService.MouseIconEnabled = icon
-        busy = false
         if not ok then warn("[SlideDash] " .. tostring(err)) end
     end)
 end
