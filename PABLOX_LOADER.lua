@@ -2,7 +2,7 @@
 -- Pede a Key, valida no Worker (/api/public/load-hub) e executa o Hub guardado no R2.
 
 -- Troque pelo endereço do seu Worker (o mesmo usado para abrir o painel, sem /admin).
-local WORKER_URL = "https://SEU-WORKER.SEU-SUBDOMINIO.workers.dev"
+local WORKER_URL = "https://pabloxhub-online-v5.pruan3733.workers.dev/"
 local SCRIPT_KIND = "normal" -- "normal" (PABLOX_HUB.lua), "lite" ou "love"
 
 local Lighting = game:GetService("Lighting")
