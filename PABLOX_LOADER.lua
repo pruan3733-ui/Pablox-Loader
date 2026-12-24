@@ -1,9 +1,14 @@
--- PABLOX HUB / LOVE HUB - AVISO DE ENCERRAMENTO
--- Este arquivo apenas mostra o aviso. Nenhum Hub ou sistema de Key e iniciado.
+-- PABLOX HUB - Loader com Key
+-- Pede a Key, valida no Worker (/api/public/load-hub) e executa o Hub guardado no R2.
 
+-- Troque pelo endereço do seu Worker (o mesmo usado para abrir o painel, sem /admin).
+local WORKER_URL = "https://SEU-WORKER.SEU-SUBDOMINIO.workers.dev"
+local SCRIPT_KIND = "normal" -- "normal" (PABLOX_HUB.lua), "lite" ou "love"
+
+local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
+local HttpService = game:GetService("HttpService")
 
--- Aguarda o cliente e a interface do jogador estarem disponiveis.
 if not game:IsLoaded() then
     game.Loaded:Wait()
 end
@@ -13,130 +18,228 @@ while not player do
     task.wait(0.1)
     player = Players.LocalPlayer
 end
-
 local playerGui = player:WaitForChild("PlayerGui")
-task.wait(1.5)
 
--- Usa PlayerGui diretamente para garantir que o ScreenGui apareca no jogo.
-local guiName = "PABLOX_AVISO_ENCERRAMENTO"
-local previous = playerGui:FindFirstChild(guiName)
-if previous then
-    previous:Destroy()
+local httpRequest = request or http_request or (syn and syn.request)
+
+for _, name in ipairs({ "PABLOX_AVISO_ENCERRAMENTO", "PABLOX_LOADER" }) do
+    local old = playerGui:FindFirstChild(name)
+    if old then
+        old:Destroy()
+    end
 end
 
 local gui = Instance.new("ScreenGui")
-gui.Name = guiName
+gui.Name = "PABLOX_LOADER"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 1000
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-gui.Enabled = true
 gui.Parent = playerGui
 
-local overlay = Instance.new("Frame")
-overlay.Name = "Fundo"
-overlay.Size = UDim2.fromScale(1, 1)
-overlay.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-overlay.BackgroundTransparency = 0.22
-overlay.BorderSizePixel = 0
-overlay.Parent = gui
+local oldBlur = Lighting:FindFirstChild("PABLOX_BLUR")
+if oldBlur then
+    oldBlur:Destroy()
+end
+local blur = Instance.new("BlurEffect")
+blur.Name = "PABLOX_BLUR"
+blur.Size = 24
+blur.Parent = Lighting
+gui.Destroying:Connect(function()
+    blur:Destroy()
+end)
 
-local panel = Instance.new("Frame")
-panel.Name = "Aviso"
-panel.AnchorPoint = Vector2.new(0.5, 0.5)
-panel.Position = UDim2.fromScale(0.5, 0.5)
-panel.Size = UDim2.new(0.9, 0, 0.8, 0)
-panel.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-panel.BorderSizePixel = 0
-panel.Parent = overlay
+local function create(class, props, parent)
+    local obj = Instance.new(class)
+    for key, value in pairs(props) do
+        obj[key] = value
+    end
+    obj.Parent = parent
+    return obj
+end
 
-local limit = Instance.new("UISizeConstraint")
-limit.MinSize = Vector2.new(260, 300)
-limit.MaxSize = Vector2.new(560, 520)
-limit.Parent = panel
+local function round(obj, radius)
+    create("UICorner", { CornerRadius = UDim.new(0, radius) }, obj)
+end
 
-local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim.new(0, 14)
-panelCorner.Parent = panel
+local white = Color3.fromRGB(255, 255, 255)
 
-local stroke = Instance.new("UIStroke")
-stroke.Color = Color3.fromRGB(85, 85, 85)
-stroke.Thickness = 1.5
-stroke.Parent = panel
+-- Escurece o jogo atrás da janela.
+create("Frame", {
+    Size = UDim2.fromScale(1, 1),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    BackgroundTransparency = 0.35,
+    BorderSizePixel = 0,
+    Active = true,
+}, gui)
 
-local title = Instance.new("TextLabel")
-title.Name = "Titulo"
-title.BackgroundTransparency = 1
-title.Position = UDim2.new(0, 20, 0, 17)
-title.Size = UDim2.new(1, -82, 0, 54)
-title.Font = Enum.Font.GothamBold
-title.Text = "PABLOX HUB — AVISO"
-title.TextColor3 = Color3.fromRGB(255, 255, 255)
-title.TextSize = 22
-title.TextWrapped = true
-title.TextXAlignment = Enum.TextXAlignment.Left
-title.Parent = panel
+local panel = create("Frame", {
+    AnchorPoint = Vector2.new(0.5, 0.5),
+    Position = UDim2.fromScale(0.5, 0.5),
+    Size = UDim2.fromOffset(300, 220),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    BorderSizePixel = 0,
+}, gui)
+round(panel, 14)
+create("UIStroke", { Color = Color3.fromRGB(85, 85, 85), Thickness = 1.5 }, panel)
 
-local close = Instance.new("TextButton")
-close.Name = "Fechar"
-close.AnchorPoint = Vector2.new(1, 0)
-close.Position = UDim2.new(1, -13, 0, 13)
-close.Size = UDim2.fromOffset(42, 42)
-close.BackgroundColor3 = Color3.fromRGB(28, 28, 28)
-close.BorderSizePixel = 0
-close.AutoButtonColor = true
-close.Font = Enum.Font.GothamBold
-close.Text = "X"
-close.TextColor3 = Color3.fromRGB(255, 255, 255)
-close.TextSize = 19
-close.Parent = panel
+create("TextLabel", {
+    BackgroundTransparency = 1,
+    Position = UDim2.fromOffset(20, 10),
+    Size = UDim2.new(1, -80, 0, 40),
+    Font = Enum.Font.GothamBold,
+    Text = "PABLOX HUB",
+    TextColor3 = white,
+    TextSize = 20,
+    TextXAlignment = Enum.TextXAlignment.Left,
+}, panel)
 
-local closeCorner = Instance.new("UICorner")
-closeCorner.CornerRadius = UDim.new(0, 9)
-closeCorner.Parent = close
+local close = create("TextButton", {
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -10, 0, 10),
+    Size = UDim2.fromOffset(40, 40),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    BorderSizePixel = 0,
+    Font = Enum.Font.GothamBold,
+    Text = "X",
+    TextColor3 = white,
+    TextSize = 18,
+}, panel)
+round(close, 9)
+create("UIStroke", {
+    Color = Color3.fromRGB(55, 55, 55),
+    ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+}, close)
 
-local divider = Instance.new("Frame")
-divider.Name = "Separador"
-divider.Position = UDim2.new(0, 20, 0, 77)
-divider.Size = UDim2.new(1, -40, 0, 1)
-divider.BackgroundColor3 = Color3.fromRGB(65, 65, 65)
-divider.BorderSizePixel = 0
-divider.Parent = panel
+local keyBox = create("TextBox", {
+    Position = UDim2.fromOffset(20, 60),
+    Size = UDim2.new(1, -40, 0, 42),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    BorderSizePixel = 0,
+    ClearTextOnFocus = false,
+    Font = Enum.Font.Gotham,
+    PlaceholderText = "Cole sua Key (PBX-...)",
+    Text = "",
+    TextColor3 = white,
+    TextSize = 16,
+}, panel)
+round(keyBox, 9)
+create("UIStroke", {
+    Color = Color3.fromRGB(55, 55, 55),
+    ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+}, keyBox)
 
-local bodyScroll = Instance.new("ScrollingFrame")
-bodyScroll.Name = "Texto"
-bodyScroll.Position = UDim2.new(0, 20, 0, 91)
-bodyScroll.Size = UDim2.new(1, -40, 1, -108)
-bodyScroll.BackgroundTransparency = 1
-bodyScroll.BorderSizePixel = 0
-bodyScroll.ScrollBarThickness = 4
-bodyScroll.ScrollBarImageColor3 = Color3.fromRGB(170, 170, 170)
-bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-bodyScroll.Parent = panel
+local enter = create("TextButton", {
+    Position = UDim2.fromOffset(20, 110),
+    Size = UDim2.new(1, -40, 0, 42),
+    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    BorderSizePixel = 0,
+    Font = Enum.Font.GothamBold,
+    Text = "ENTRAR",
+    TextColor3 = white,
+    TextSize = 16,
+}, panel)
+round(enter, 9)
+create("UIStroke", {
+    Color = Color3.fromRGB(255, 255, 255),
+    ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+}, enter)
 
-local message = Instance.new("TextLabel")
-message.Name = "Mensagem"
-message.BackgroundTransparency = 1
-message.Size = UDim2.new(1, -8, 0, 0)
-message.AutomaticSize = Enum.AutomaticSize.Y
-message.Font = Enum.Font.Gotham
-message.Text = [[Devido à implementação de um novo sistema Anti-Cheat no jogo, decidimos interromper o funcionamento do PABLOX HUB por questões de segurança.
+local status = create("TextLabel", {
+    BackgroundTransparency = 1,
+    Position = UDim2.fromOffset(20, 158),
+    Size = UDim2.new(1, -40, 0, 52),
+    Font = Enum.Font.Gotham,
+    Text = "",
+    TextColor3 = Color3.fromRGB(200, 200, 200),
+    TextSize = 14,
+    TextWrapped = true,
+}, panel)
 
-A atualização desse sistema pode alterar a forma como scripts e ferramentas externas são identificados, aumentando o risco de detecção e possíveis banimentos das contas dos usuários.
+local busy = false
+-- Retorna o código do Hub, ou nil e a mensagem de erro.
+local function fetchHub(key)
+    if not httpRequest then
+        return nil, "Seu executor não suporta requisições HTTP (request)."
+    end
 
-Nenhuma função estará disponível enquanto o bloqueio estiver ativo. Essa decisão foi tomada como medida preventiva para evitar que os usuários coloquem suas contas em risco.
+    local ok, res = pcall(httpRequest, {
+        Url = WORKER_URL:gsub("/+$", "") .. "/api/public/load-hub",
+        Method = "POST",
+        Headers = { ["Content-Type"] = "application/json" },
+        Body = HttpService:JSONEncode({
+            key = key,
+            userId = tostring(player.UserId),
+            username = player.Name,
+            displayName = player.DisplayName,
+            script = SCRIPT_KIND,
+        }),
+    })
+    if not ok or type(res) ~= "table" then
+        return nil, "Sem conexão com o Worker."
+    end
 
-Atenciosamente, Anthropic.]]
-message.TextColor3 = Color3.fromRGB(255, 255, 255)
-message.TextSize = 17
-message.TextWrapped = true
-message.TextXAlignment = Enum.TextXAlignment.Left
-message.TextYAlignment = Enum.TextYAlignment.Top
-message.Parent = bodyScroll
+    local body = res.Body or ""
+    if res.StatusCode ~= 200 then
+        local decoded, data = pcall(HttpService.JSONDecode, HttpService, body)
+        if decoded and type(data) == "table" then
+            return nil, data.error or data.message or ("Erro HTTP " .. tostring(res.StatusCode))
+        end
+        return nil, "Erro HTTP " .. tostring(res.StatusCode)
+    end
 
+    if body:sub(1, 5) == "PBX1." then
+        return nil, "O arquivo no R2 está criptografado. Publique o .lua pelo painel."
+    end
+    return body
+end
+
+local function submit()
+    if busy then
+        return
+    end
+    local key = keyBox.Text:match("^%s*(.-)%s*$")
+    if key == "" then
+        status.Text = "Digite sua Key."
+        return
+    end
+
+    busy = true
+    status.Text = "Validando Key..."
+    local source, problem = fetchHub(key)
+
+    if not gui.Parent then
+        return -- o jogador fechou a janela durante a espera
+    end
+    if not source then
+        status.Text = problem
+        busy = false
+        return
+    end
+
+    local chunk, compileError = loadstring(source, "PABLOX_HUB")
+    if not chunk then
+        warn("[PABLOX HUB] Erro de compilação: " .. tostring(compileError))
+        status.Text = "O Hub tem um erro de código. Veja o console."
+        busy = false
+        return
+    end
+
+    gui:Destroy()
+    task.spawn(function()
+        local ran, runError = pcall(chunk)
+        if not ran then
+            warn("[PABLOX HUB] Erro ao executar: " .. tostring(runError))
+        end
+    end)
+end
+
+enter.Activated:Connect(submit)
+keyBox.FocusLost:Connect(function(enterPressed)
+    if enterPressed then
+        submit()
+    end
+end)
 close.Activated:Connect(function()
     gui:Destroy()
 end)
-
-print("[PABLOX HUB] Aviso exibido. Nenhum Hub foi carregado.")
