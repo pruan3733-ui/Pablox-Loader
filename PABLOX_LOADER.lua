@@ -1,9 +1,15 @@
--- PABLOX HUB - Loader com Key
--- Pede a Key, valida no Worker (/api/public/load-hub) e executa o Hub guardado no R2.
+-- PABLOX HUB - Loader (v3)
+-- Entra com Key salva, com Key digitada, ou pedindo acesso sem Key (fica processando até o criador liberar).
 
 -- Troque pelo endereço do seu Worker (o mesmo usado para abrir o painel, sem /admin).
 local WORKER_URL = "https://pabloxhub-online-v5.pruan3733.workers.dev/"
 local SCRIPT_KIND = "normal" -- "normal" (PABLOX_HUB.lua), "lite" ou "love"
+local LOADER_VERSION = "3.0"
+
+local AUTO_TENTATIVAS = 3     -- tentativas automáticas quando a internet falha
+local AUTO_ESPERA = 2         -- segundos entre tentativas
+local PENDENTE_INTERVALO = 5  -- segundos entre consultas enquanto espera liberação
+local PENDENTE_LIMITE = 900   -- 15 minutos esperando antes de desistir
 
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -43,7 +49,7 @@ if oldBlur then
 end
 local blur = Instance.new("BlurEffect")
 blur.Name = "PABLOX_BLUR"
-blur.Size = 24
+blur.Size = 18
 blur.Parent = Lighting
 gui.Destroying:Connect(function()
     blur:Destroy()
@@ -62,13 +68,24 @@ local function round(obj, radius)
     create("UICorner", { CornerRadius = UDim.new(0, radius) }, obj)
 end
 
-local white = Color3.fromRGB(255, 255, 255)
+local WHITE = Color3.fromRGB(255, 255, 255)
+local MUTED = Color3.fromRGB(140, 140, 146)
+-- borda de vidro: linha branca bem transparente
+local function glass(obj, alpha)
+    create("UIStroke", { Color = WHITE, Transparency = alpha or 0.82, Thickness = 1, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, obj)
+end
+local GREEN = Color3.fromRGB(52, 199, 89)
+local YELLOW = Color3.fromRGB(255, 200, 87)
+local RED = Color3.fromRGB(255, 69, 58)
+local BLUE = Color3.fromRGB(0, 122, 255)
+local TILE = Color3.fromRGB(12, 12, 14)
+local CHIP = Color3.fromRGB(20, 20, 23)
 
--- Escurece o jogo atrás da janela.
+-- Escurece o jogo atras da janela.
 create("Frame", {
     Size = UDim2.fromScale(1, 1),
     BackgroundColor3 = Color3.fromRGB(0, 0, 0),
-    BackgroundTransparency = 0.35,
+    BackgroundTransparency = 0.4,
     BorderSizePixel = 0,
     Active = true,
 }, gui)
@@ -76,89 +93,106 @@ create("Frame", {
 local panel = create("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(300, 220),
+    Size = UDim2.fromOffset(300, 192),
     BackgroundColor3 = Color3.fromRGB(0, 0, 0),
     BorderSizePixel = 0,
 }, gui)
-round(panel, 14)
-create("UIStroke", { Color = Color3.fromRGB(85, 85, 85), Thickness = 1.5 }, panel)
+round(panel, 16)
+glass(panel, 0.8)
+local sheen = create("Frame", {
+    Size = UDim2.new(1, -2, 0.55, 0),
+    Position = UDim2.fromOffset(1, 1),
+    BackgroundColor3 = WHITE,
+    BackgroundTransparency = 0.94,
+    BorderSizePixel = 0,
+}, panel)
+round(sheen, 16)
+create("UIGradient", {
+    Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 1) }),
+    Rotation = 90,
+}, sheen)
 
+-- Cabeçalho: nome curto, versao e fechar
 create("TextLabel", {
     BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(20, 10),
-    Size = UDim2.new(1, -80, 0, 40),
+    Position = UDim2.fromOffset(16, 10),
+    Size = UDim2.fromOffset(160, 26),
     Font = Enum.Font.GothamBold,
-    Text = "PABLOX HUB",
-    TextColor3 = white,
-    TextSize = 20,
+    Text = "PABLOX",
+    TextColor3 = WHITE,
+    TextSize = 16,
     TextXAlignment = Enum.TextXAlignment.Left,
 }, panel)
 
+local versionChip = create("TextLabel", {
+    AnchorPoint = Vector2.new(1, 0),
+    Position = UDim2.new(1, -54, 0, 14),
+    Size = UDim2.fromOffset(46, 20),
+    BackgroundColor3 = CHIP,
+    BorderSizePixel = 0,
+    Font = Enum.Font.Gotham,
+    Text = "v" .. LOADER_VERSION,
+    TextColor3 = MUTED,
+    TextSize = 11,
+}, panel)
+round(versionChip, 6)
+
 local close = create("TextButton", {
     AnchorPoint = Vector2.new(1, 0),
-    Position = UDim2.new(1, -10, 0, 10),
-    Size = UDim2.fromOffset(40, 40),
-    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    Position = UDim2.new(1, -10, 0, 9),
+    Size = UDim2.fromOffset(28, 28),
+    BackgroundColor3 = CHIP,
     BorderSizePixel = 0,
+    AutoButtonColor = false,
     Font = Enum.Font.GothamBold,
     Text = "X",
-    TextColor3 = white,
-    TextSize = 18,
+    TextColor3 = MUTED,
+    TextSize = 13,
 }, panel)
-round(close, 9)
-create("UIStroke", {
-    Color = Color3.fromRGB(55, 55, 55),
-    ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-}, close)
+round(close, 8)
 
 local keyBox = create("TextBox", {
-    Position = UDim2.fromOffset(20, 60),
-    Size = UDim2.new(1, -40, 0, 42),
-    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    Position = UDim2.fromOffset(14, 54),
+    Size = UDim2.new(1, -28, 0, 44),
+    BackgroundColor3 = TILE,
     BorderSizePixel = 0,
     ClearTextOnFocus = false,
     Font = Enum.Font.Gotham,
-    PlaceholderText = "Cole sua Key (PBX-...)",
+    PlaceholderText = "Key (opcional)",
+    PlaceholderColor3 = Color3.fromRGB(90, 90, 96),
     Text = "",
-    TextColor3 = white,
-    TextSize = 16,
+    TextColor3 = WHITE,
+    TextSize = 15,
 }, panel)
-round(keyBox, 9)
-create("UIStroke", {
-    Color = Color3.fromRGB(55, 55, 55),
-    ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-}, keyBox)
+round(keyBox, 10)
+glass(keyBox, 0.86)
 
 local enter = create("TextButton", {
-    Position = UDim2.fromOffset(20, 110),
-    Size = UDim2.new(1, -40, 0, 42),
-    BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+    Position = UDim2.fromOffset(14, 108),
+    Size = UDim2.new(1, -28, 0, 44),
+    BackgroundColor3 = CHIP,
     BorderSizePixel = 0,
+    AutoButtonColor = false,
     Font = Enum.Font.GothamBold,
-    Text = "ENTRAR",
-    TextColor3 = white,
-    TextSize = 16,
+    Text = "PEDIR ACESSO",
+    TextColor3 = WHITE,
+    TextSize = 15,
 }, panel)
-round(enter, 9)
-create("UIStroke", {
-    Color = Color3.fromRGB(255, 255, 255),
-    ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-}, enter)
+round(enter, 10)
+glass(enter, 0.74)
 
 local status = create("TextLabel", {
     BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(20, 158),
-    Size = UDim2.new(1, -40, 0, 52),
+    Position = UDim2.fromOffset(14, 160),
+    Size = UDim2.new(1, -28, 0, 28),
     Font = Enum.Font.Gotham,
     Text = "",
-    TextColor3 = Color3.fromRGB(200, 200, 200),
-    TextSize = 14,
+    TextColor3 = MUTED,
+    TextSize = 12,
     TextWrapped = true,
 }, panel)
 
-local busy = false
-
--- A Key fica salva no aparelho (um arquivo por conta Roblox).
+-- ================= Key salva (um arquivo por conta Roblox) =================
 local KEY_FILE = "PABLOX_KEY_" .. tostring(player.UserId) .. ".txt"
 local canSave = typeof(writefile) == "function" and typeof(readfile) == "function" and typeof(isfile) == "function"
 
@@ -169,7 +203,10 @@ local function loadKey()
     local ok, text = pcall(function()
         return isfile(KEY_FILE) and readfile(KEY_FILE) or ""
     end)
-    return ok and text:match("^%s*(.-)%s*$") or ""
+    if not ok or type(text) ~= "string" then
+        return ""
+    end
+    return text:match("^%s*(.-)%s*$") or ""
 end
 
 local function saveKey(key)
@@ -178,91 +215,107 @@ local function saveKey(key)
     end
 end
 
--- Retorna o código do Hub, ou nil e a mensagem de erro.
-local function fetchHub(key)
+-- ================= Worker =================
+-- Retorna: "ok", fonte, Key emitida | "pending", mensagem, nil, Key invalida |
+--          "denied", mensagem | "offline", mensagem | "error", mensagem, nil, Key rejeitada
+local function loadHub(key)
     if not httpRequest then
-        return nil, "Seu executor não suporta requisições HTTP (request)."
+        return "error", "Seu executor não suporta requisições HTTP (request)."
     end
-
     if WORKER_URL:find("SEU-", 1, true) then
-        return nil, "Falta colocar o endereço do Worker em WORKER_URL."
+        return "error", "Falta colocar o endereço do Worker em WORKER_URL."
     end
 
+    local base = (WORKER_URL:gsub("/+$", ""):gsub("/admin$", ""))
     local ok, res = pcall(httpRequest, {
-        Url = (WORKER_URL:gsub("/+$", ""):gsub("/admin$", "")) .. "/api/public/load-hub",
+        Url = base .. "/api/public/load-hub",
         Method = "POST",
         Headers = { ["Content-Type"] = "application/json" },
         Body = HttpService:JSONEncode({
-            key = key,
+            key = key or "",
             userId = tostring(player.UserId),
             username = player.Name,
             displayName = player.DisplayName,
             script = SCRIPT_KIND,
+            version = LOADER_VERSION,
         }),
     })
-    if not ok or type(res) ~= "table" then
-        return nil, "Sem conexão com o Worker."
+    if not ok or type(res) ~= "table" or res.StatusCode == 0 then
+        return "offline", "Sem conexão com o Worker. Confira a internet."
     end
 
     local body = res.Body or ""
-    if res.StatusCode == 0 then
-        return nil, "Não consegui chegar ao Worker. Confira o WORKER_URL e a internet."
-    end
-    if res.StatusCode ~= 200 then
-        local decoded, data = pcall(HttpService.JSONDecode, HttpService, body)
-        if decoded and type(data) == "table" then
-            local refused = res.StatusCode == 403 and tostring(data.error):find("Key", 1, true) ~= nil
-            if refused and key == loadKey() then
-                saveKey("")
-            end
-            return nil, data.error or data.message or ("Erro HTTP " .. tostring(res.StatusCode))
+    local code = res.StatusCode
+    local decodedOk, data = pcall(HttpService.JSONDecode, HttpService, body)
+    local isTable = decodedOk and type(data) == "table"
+
+    if code == 200 then
+        if body:sub(1, 5) == "PBX1." then
+            return "error", "O arquivo no R2 está criptografado. Publique o .lua pelo painel."
         end
-        return nil, "Erro HTTP " .. tostring(res.StatusCode)
+        local headers = res.Headers or {}
+        local issued = headers["x-pablox-issued-key"] or headers["X-Pablox-Issued-Key"]
+        return "ok", body, issued
     end
 
-    if body:sub(1, 5) == "PBX1." then
-        return nil, "O arquivo no R2 está criptografado. Publique o .lua pelo painel."
+    if code == 202 then
+        local aviso = isTable and data.message or ""
+        local erro = isTable and data.error or "Aguardando o criador liberar seu acesso."
+        local message = (aviso ~= "" and aviso) or erro
+        return "pending", message, nil, isTable and data.keyInvalid == true
     end
-    return body
+
+    local message = (isTable and (data.error or data.message)) or ("Erro HTTP " .. tostring(code))
+    if isTable and data.denied then
+        return "denied", tostring(message)
+    end
+    local rejected = code == 401 or (isTable and data.keyInvalid == true)
+    return "error", tostring(message), nil, rejected
 end
 
-local function submit()
-    if busy then
-        return
-    end
-    local key = keyBox.Text:match("^%s*(.-)%s*$")
-    if key == "" then
-        status.Text = "Digite sua Key."
-        return
-    end
+-- ================= Interface =================
+local pendingToken = 0
+local waitingToken = nil
+local waitNote = "Aguardando o criador liberar seu acesso"
 
-    busy = true
-    status.Text = "Validando Key..."
-    local source, problem = fetchHub(key)
+local function setStatus(text, color)
+    status.Text = text
+    status.TextColor3 = color or MUTED
+end
 
-    if not gui.Parent then
-        return -- o jogador fechou a janela durante a espera
-    end
-    if not source then
-        status.Text = problem
-        keyBox.Visible = true
-        enter.Visible = true
-        busy = false
-        return
-    end
+local function updateButton()
+    local typed = keyBox.Text:match("^%s*(.-)%s*$") or ""
+    enter.Text = typed == "" and "PEDIR ACESSO" or "ENTRAR"
+end
+keyBox:GetPropertyChangedSignal("Text"):Connect(updateButton)
 
-    saveKey(key) -- o Worker aceitou a Key
+-- Mostra "processando" enquanto espera: pontos animados.
+local function animateWait(token)
+    task.spawn(function()
+        local n = 0
+        while gui.Parent and waitingToken == token do
+            n = (n % 3) + 1
+            setStatus(waitNote .. string.rep(".", n), YELLOW)
+            task.wait(0.5)
+        end
+    end)
+end
+
+local function finish(source, issued, key)
+    if issued and issued ~= "" then
+        saveKey(issued)
+    elseif key ~= "" then
+        saveKey(key)
+    end
 
     local chunk, compileError = loadstring(source, "PABLOX_HUB")
     if not chunk then
         warn("[PABLOX HUB] Erro de compilação: " .. tostring(compileError))
-        status.Text = "O Hub tem um erro de código. Veja o console."
-        keyBox.Visible = true
-        enter.Visible = true
-        busy = false
+        setStatus("O Hub tem um erro de código. Veja o console.", RED)
         return
     end
 
+    setStatus("Acesso liberado. Carregando...", GREEN)
     gui:Destroy()
     task.spawn(function()
         local ran, runError = pcall(chunk)
@@ -272,21 +325,117 @@ local function submit()
     end)
 end
 
-enter.Activated:Connect(submit)
+-- mode: "manual" (botao/Enter) ou "auto" (Key salva ao abrir)
+local function attempt(key, mode)
+    key = key or ""
+    pendingToken = pendingToken + 1
+    local token = pendingToken
+
+    if mode == "auto" then
+        keyBox.Visible = false
+        enter.Visible = false
+        setStatus("Entrando com a sua Key salva...", MUTED)
+    else
+        keyBox.Visible = true
+        enter.Visible = true
+        setStatus(key == "" and "Enviando pedido de acesso..." or "Validando Key...", MUTED)
+    end
+
+    local tentativas = mode == "auto" and AUTO_TENTATIVAS or 1
+    local state, payload, issued, rejected
+    for n = 1, tentativas do
+        state, payload, issued, rejected = loadHub(key)
+        if state ~= "offline" or n == tentativas then
+            break
+        end
+        setStatus("Sem conexão, tentando de novo (" .. n .. "/" .. tentativas .. ")...", YELLOW)
+        task.wait(AUTO_ESPERA)
+        if not gui.Parent or token ~= pendingToken then
+            return
+        end
+    end
+
+    -- Fica processando enquanto o criador não libera o acesso.
+    if state == "pending" then
+        keyBox.Visible = true
+        enter.Visible = true
+        local inicio = os.clock()
+        waitingToken = token
+        waitNote = "Processando. " .. (payload or "Aguardando o criador liberar seu acesso")
+        animateWait(token)
+        while state == "pending" and gui.Parent and token == pendingToken do
+            if rejected then
+                -- A Key salva nao vale mais: segue na fila sem ela e apaga o arquivo.
+                if key ~= "" and key == loadKey() then
+                    saveKey("")
+                end
+                key = ""
+                keyBox.Text = ""
+            end
+
+            task.wait(PENDENTE_INTERVALO)
+            if not gui.Parent or token ~= pendingToken then
+                return
+            end
+            if os.clock() - inicio > PENDENTE_LIMITE then
+                state = "timeout"
+                break
+            end
+            state, payload, issued, rejected = loadHub(key)
+            if state == "pending" and payload and payload ~= "" then
+                waitNote = "Processando. " .. payload
+            end
+        end
+        waitingToken = nil
+    end
+
+    if not gui.Parent or token ~= pendingToken then
+        return
+    end
+
+    if state == "ok" then
+        finish(payload, issued, key)
+        return
+    end
+
+    -- Erro, recusa ou tempo esgotado: mostra a caixa de novo.
+    if state == "error" and rejected and key ~= "" and key == loadKey() then
+        saveKey("")
+    end
+    keyBox.Visible = true
+    enter.Visible = true
+    if state == "denied" then
+        setStatus(payload, RED)
+    elseif state == "timeout" then
+        setStatus("Tempo esgotado. Toque em PEDIR ACESSO para tentar de novo.", YELLOW)
+    elseif state == "offline" then
+        setStatus(payload, YELLOW)
+    else
+        setStatus(payload or "Erro ao validar a Key.", RED)
+    end
+    updateButton()
+end
+
+local function submitFromBox()
+    local typed = keyBox.Text:match("^%s*(.-)%s*$") or ""
+    attempt(typed, "manual")
+end
+
+enter.Activated:Connect(submitFromBox)
 keyBox.FocusLost:Connect(function(enterPressed)
     if enterPressed then
-        submit()
+        submitFromBox()
     end
 end)
 close.Activated:Connect(function()
     gui:Destroy()
 end)
 
--- Entrada automática com a Key salva.
+-- Entrada automatica com a Key salva.
 local savedKey = loadKey()
 if savedKey ~= "" then
     keyBox.Text = savedKey
-    keyBox.Visible = false
-    enter.Visible = false
-    task.spawn(submit)
+    task.spawn(attempt, savedKey, "auto")
+else
+    updateButton()
 end
