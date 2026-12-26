@@ -14,6 +14,27 @@ local PENDENTE_LIMITE = 900   -- 15 minutos esperando antes de desistir
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+
+-- Identificação do aparelho: um ID guardado no próprio celular/PC, para a Key ficar presa a ele.
+local DEVICE_FILE = "PABLOX_DEVICE.txt"
+local PLATFORM = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and "Celular" or "PC"
+local function getDeviceId()
+    if typeof(readfile) ~= "function" or typeof(writefile) ~= "function" or typeof(isfile) ~= "function" then
+        return "" -- sem como salvar: não usa trava de aparelho
+    end
+    local ok, id = pcall(function()
+        if isfile(DEVICE_FILE) then
+            local saved = readfile(DEVICE_FILE)
+            if type(saved) == "string" and #saved >= 8 then return saved end
+        end
+        local newId = HttpService:GenerateGUID(false)
+        writefile(DEVICE_FILE, newId)
+        return newId
+    end)
+    return (ok and type(id) == "string") and id or ""
+end
+local DEVICE_ID = getDeviceId()
 
 if not game:IsLoaded() then
     game.Loaded:Wait()
@@ -238,6 +259,8 @@ local function loadHub(key)
             displayName = player.DisplayName,
             script = SCRIPT_KIND,
             version = LOADER_VERSION,
+            device = DEVICE_ID,
+            platform = PLATFORM,
         }),
     })
     if not ok or type(res) ~= "table" or res.StatusCode == 0 then
