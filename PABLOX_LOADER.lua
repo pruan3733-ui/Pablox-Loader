@@ -18,7 +18,20 @@ local UserInputService = game:GetService("UserInputService")
 
 -- Identificação do aparelho: um ID guardado no próprio celular/PC, para a Key ficar presa a ele.
 local DEVICE_FILE = "PABLOX_DEVICE.txt"
-local PLATFORM = (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and "Celular" or "PC"
+-- Usa a plataforma real do Roblox (iOS/Android x Windows/macOS); se não der, cai na detecção por toque/teclado.
+local function detectPlatform()
+    local ok, plat = pcall(function() return UserInputService:GetPlatform() end)
+    if ok and plat then
+        if plat == Enum.Platform.IOS or plat == Enum.Platform.Android then
+            return "Celular"
+        end
+        if plat == Enum.Platform.Windows or plat == Enum.Platform.OSX then
+            return "PC"
+        end
+    end
+    return (UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled) and "Celular" or "PC"
+end
+local PLATFORM = detectPlatform()
 local function getDeviceId()
     if typeof(readfile) ~= "function" or typeof(writefile) ~= "function" or typeof(isfile) ~= "function" then
         return "" -- sem como salvar: não usa trava de aparelho
