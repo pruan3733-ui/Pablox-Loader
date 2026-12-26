@@ -114,7 +114,7 @@ create("Frame", {
 local panel = create("Frame", {
     AnchorPoint = Vector2.new(0.5, 0.5),
     Position = UDim2.fromScale(0.5, 0.5),
-    Size = UDim2.fromOffset(300, 192),
+    Size = UDim2.fromOffset(340, 222),
     BackgroundColor3 = Color3.fromRGB(0, 0, 0),
     BorderSizePixel = 0,
 }, gui)
@@ -173,13 +173,13 @@ local close = create("TextButton", {
 round(close, 8)
 
 local keyBox = create("TextBox", {
-    Position = UDim2.fromOffset(14, 54),
-    Size = UDim2.new(1, -28, 0, 44),
+    Position = UDim2.fromOffset(14, 56),
+    Size = UDim2.new(1, -28, 0, 46),
     BackgroundColor3 = TILE,
     BorderSizePixel = 0,
     ClearTextOnFocus = false,
     Font = Enum.Font.Gotham,
-    PlaceholderText = "Key (opcional)",
+    PlaceholderText = "Cole ou digite sua Key",
     PlaceholderColor3 = Color3.fromRGB(90, 90, 96),
     Text = "",
     TextColor3 = WHITE,
@@ -188,24 +188,36 @@ local keyBox = create("TextBox", {
 round(keyBox, 10)
 glass(keyBox, 0.86)
 
-local enter = create("TextButton", {
-    Position = UDim2.fromOffset(14, 108),
-    Size = UDim2.new(1, -28, 0, 44),
-    BackgroundColor3 = CHIP,
-    BorderSizePixel = 0,
-    AutoButtonColor = false,
-    Font = Enum.Font.GothamBold,
-    Text = "PEDIR ACESSO",
-    TextColor3 = WHITE,
-    TextSize = 15,
-}, panel)
-round(enter, 10)
-glass(enter, 0.74)
+-- Dois botões lado a lado: verificar a Key digitada, ou pedir acesso sem Key.
+local BTN_Y = 114
+local function makeButton(text, position, color)
+    local b = create("TextButton", {
+        Position = position,
+        Size = UDim2.new(0.5, -20, 0, 52),
+        BackgroundColor3 = color,
+        BorderSizePixel = 0,
+        AutoButtonColor = false,
+        Font = Enum.Font.GothamBold,
+        Text = text,
+        TextColor3 = WHITE,
+        TextSize = 15,
+    }, panel)
+    round(b, 12)
+    glass(b, 0.7)
+    return b
+end
+local checkBtn = makeButton("» VERIFICAR KEY", UDim2.new(0, 14, 0, BTN_Y), BLUE)
+local reqBtn = makeButton("» PEDIR ACESSO", UDim2.new(0.5, 6, 0, BTN_Y), CHIP)
+
+local function setButtons(visible)
+    checkBtn.Visible = visible
+    reqBtn.Visible = visible
+end
 
 local status = create("TextLabel", {
     BackgroundTransparency = 1,
-    Position = UDim2.fromOffset(14, 160),
-    Size = UDim2.new(1, -28, 0, 28),
+    Position = UDim2.fromOffset(14, 176),
+    Size = UDim2.new(1, -28, 0, 36),
     Font = Enum.Font.Gotham,
     Text = "",
     TextColor3 = MUTED,
@@ -308,7 +320,7 @@ end
 
 local function updateButton()
     local typed = keyBox.Text:match("^%s*(.-)%s*$") or ""
-    enter.Text = typed == "" and "PEDIR ACESSO" or "ENTRAR"
+    checkBtn.BackgroundTransparency = typed == "" and 0.45 or 0
 end
 keyBox:GetPropertyChangedSignal("Text"):Connect(updateButton)
 
@@ -356,11 +368,11 @@ local function attempt(key, mode)
 
     if mode == "auto" then
         keyBox.Visible = false
-        enter.Visible = false
+        setButtons(false)
         setStatus("Entrando com a sua Key salva...", MUTED)
     else
         keyBox.Visible = true
-        enter.Visible = true
+        setButtons(true)
         setStatus(key == "" and "Enviando pedido de acesso..." or "Validando Key...", MUTED)
     end
 
@@ -381,7 +393,7 @@ local function attempt(key, mode)
     -- Fica processando enquanto o criador não libera o acesso.
     if state == "pending" then
         keyBox.Visible = true
-        enter.Visible = true
+        setButtons(true)
         local inicio = os.clock()
         waitingToken = token
         waitNote = "Processando. " .. (payload or "Aguardando o criador liberar seu acesso")
@@ -426,7 +438,7 @@ local function attempt(key, mode)
         saveKey("")
     end
     keyBox.Visible = true
-    enter.Visible = true
+    setButtons(true)
     if state == "denied" then
         setStatus(payload, RED)
     elseif state == "timeout" then
@@ -439,15 +451,22 @@ local function attempt(key, mode)
     updateButton()
 end
 
-local function submitFromBox()
+local function verifyKey()
     local typed = keyBox.Text:match("^%s*(.-)%s*$") or ""
+    if typed == "" then
+        setStatus("Digite uma Key para verificar.", YELLOW)
+        return
+    end
     attempt(typed, "manual")
 end
 
-enter.Activated:Connect(submitFromBox)
+checkBtn.Activated:Connect(verifyKey)
+reqBtn.Activated:Connect(function()
+    attempt("", "manual")
+end)
 keyBox.FocusLost:Connect(function(enterPressed)
     if enterPressed then
-        submitFromBox()
+        verifyKey()
     end
 end)
 close.Activated:Connect(function()
