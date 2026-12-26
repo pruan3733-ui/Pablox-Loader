@@ -206,8 +206,8 @@ local function makeButton(text, position, color)
     glass(b, 0.7)
     return b
 end
-local checkBtn = makeButton("» VERIFICAR KEY", UDim2.new(0, 14, 0, BTN_Y), BLUE)
-local reqBtn = makeButton("» PEDIR ACESSO", UDim2.new(0.5, 6, 0, BTN_Y), CHIP)
+local checkBtn = makeButton("🔑 VERIFICAR KEY", UDim2.new(0, 14, 0, BTN_Y), BLUE)
+local reqBtn = makeButton("📨 PEDIR ACESSO", UDim2.new(0.5, 6, 0, BTN_Y), CHIP)
 
 local function setButtons(visible)
     checkBtn.Visible = visible
