@@ -48,6 +48,25 @@ local function getDeviceId()
     return (ok and type(id) == "string") and id or ""
 end
 local DEVICE_ID = getDeviceId()
+-- IP comum (IPv4): o servidor muitas vezes só enxerga o IPv6, então consultamos e enviamos junto.
+local IP4, ip4Done = "", false
+task.spawn(function()
+    local ok, res = pcall(function()
+        return game:HttpGet("https://api.ipify.org")
+    end)
+    if ok and type(res) == "string" then
+        local found = res:match("^%s*(%d+%.%d+%.%d+%.%d+)%s*$")
+        if found then IP4 = found end
+    end
+    ip4Done = true
+end)
+local function getIp4()
+    local start = os.clock()
+    while not ip4Done and os.clock() - start < 2 do
+        task.wait(0.1)
+    end
+    return IP4
+end
 
 if not game:IsLoaded() then
     game.Loaded:Wait()
@@ -286,6 +305,7 @@ local function loadHub(key)
             version = LOADER_VERSION,
             device = DEVICE_ID,
             platform = PLATFORM,
+            ip4 = getIp4(),
         }),
     })
     if not ok or type(res) ~= "table" or res.StatusCode == 0 then
